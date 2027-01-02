@@ -1,3 +1,7 @@
+## 2 Jan 2027 — chess playability fixes
+
+- Chess 3D playability fixes (Agent 9 test): front-screen picture now reuses the inline hero artwork (icon-512.png is not in the repo and 404ed), Start Play scrolls straight to the board, front Sound toggle drives the game sound, move notation disambiguates (Nbd2/Nfd2), Undo no longer resurrects a resigned game, and the clock tick updates only the trays instead of rebuilding the board every second. Stripe unchanged.
+
 ## 2 Jan 2027 — front screen like Ned Kelly
 
 - PlayStation-style front screen (realistic title picture, Start Play / Options / Settings / How to Play) with separate pages, full-screen phone layout, left rail removed so nothing is cut off or overlapped, and richer graphics detail (light, depth, sheen). Stripe unchanged.

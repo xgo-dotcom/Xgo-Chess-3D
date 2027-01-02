@@ -247,7 +247,7 @@ main button:active{transform:scale(.97)}
 body.xgo-large-text{font-size:118%}
 body.xgo-reduce-motion *,body.xgo-reduce-motion *::before,body.xgo-reduce-motion *::after{animation:none!important;transition:none!important}
 #xgo-front{position:fixed;inset:0;z-index:9999;height:100dvh;width:100vw;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#05070f}
-#xgo-front .bg{position:absolute;inset:0;background:url("icon-512.png") center/cover no-repeat;filter:saturate(1.15) contrast(1.07)}
+#xgo-front .bg{position:absolute;inset:0;background:radial-gradient(900px 600px at 50% 20%,#26356e,#05070f) center/cover no-repeat;filter:saturate(1.15) contrast(1.07)}
 #xgo-front .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,6,18,.28),rgba(3,6,18,.55) 45%,rgba(3,6,18,.94))}
 #xgo-front .wrap{position:relative;min-height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:max(18px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom));text-align:center}
 #xgo-front h1{font-size:clamp(30px,9vw,58px);line-height:1.02;margin:0 0 6px;text-shadow:0 4px 24px #000;letter-spacing:.5px}
@@ -298,11 +298,11 @@ function show(id){document.getElementById('xgo-front-menu').style.display=id?'no
 var t=id?document.querySelector('#xgo-page-'+id+' button'):document.querySelector('[data-xgo="play"]');if(t)t.focus()}
 F.addEventListener('click',function(e){var s=e.target.closest('[data-xgo-set]');if(s){S[s.dataset.xgoSet]=!S[s.dataset.xgoSet];save();apply();return}
 var b=e.target.closest('[data-xgo]');if(!b)return;var a=b.dataset.xgo;
-if(a==='play'){F.hidden=true;document.body.style.overflow='';window.scrollTo(0,0);var m=document.getElementById('xgo-main')||document.querySelector('main');if(m){m.setAttribute('tabindex','-1');m.focus({preventScroll:true})}}
+if(a==='play'){F.hidden=true;document.body.style.overflow='';var t=document.querySelector('#gameCard');var m=document.getElementById('xgo-main')||document.querySelector('main');if(m){m.setAttribute('tabindex','-1');m.focus({preventScroll:true})}if(t){var go=function(){t.scrollIntoView({block:'start',behavior:'instant'})};requestAnimationFrame(go);if(document.readyState!=='complete')window.addEventListener('load',go,{once:true})}else window.scrollTo(0,0);}
 else if(a==='back')show(null);else if(a==='fullscreen'){var el=document.documentElement;if(el.requestFullscreen)el.requestFullscreen().catch(function(){})}
 else show(a)});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!F.hidden)show(null)});
-document.body.style.overflow='hidden';apply();})();
+document.body.style.overflow='hidden';apply();function heroBg(){var img=document.querySelector('main img[src^="data:image"]');var bg=F.querySelector('.bg');if(img&&bg){bg.style.backgroundImage='url("'+img.src+'")';bg.style.backgroundSize='cover';bg.style.backgroundPosition='center'}}function syncSound(){var b=document.getElementById('soundBtn')||document.getElementById('sound');if(!b)return;var on=/Sound on/.test(b.textContent);if(!!S.sound!==on)b.click()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){heroBg();syncSound()});else{heroBg();syncSound()}F.addEventListener('click',function(e){if(e.target.closest('[data-xgo-set="sound"]'))setTimeout(syncSound,0)});})();
 </script>
 
 <a class="xgo-skip" href="#xgo-main">Skip to main content</a>
@@ -536,11 +536,12 @@ function legalMoves(st,color){
  color=color||st.turn;
  return pseudoMoves(st,color).filter(m=>!inCheck(applyMove(st,m).board,color));
 }
+function colorOf(st,m){return st.board[m.from]?st.board[m.from].c:st.turn;}
 function moveName(st,m){
  if(m.castle)return m.castle==="K"?"O-O":"O-O-O";
  const p=st.board[m.from];let s="";
  if(p.t==="p"){if(m.capture)s+="abcdefgh"[col(m.from)]+"x";s+=sqName(m.to);if(m.promotion)s+="="+m.promotion.toUpperCase();}
- else s+=p.t.toUpperCase().replace("N","N")+(m.capture?"x":"")+sqName(m.to);
+ else{const others=legalMoves(st,colorOf(st,m)).filter(x=>x.to===m.to&&x.from!==m.from&&st.board[x.from]&&st.board[x.from].t===p.t);let dis="";if(others.length){if(!others.some(x=>col(x.from)===col(m.from)))dis="abcdefgh"[col(m.from)];else if(!others.some(x=>row(x.from)===row(m.from)))dis=String(8-row(m.from));else dis=sqName(m.from);}s+=p.t.toUpperCase()+dis+(m.capture?"x":"")+sqName(m.to);}
  const next=applyMove(st,m);
  if(inCheck(next.board,next.turn))s+=legalMoves(next).length?"+":"#";
  return s;
@@ -598,7 +599,7 @@ const GLYPH={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 const ROMAN={k:["🤴","EMPEROR","EMP"],q:["👸","EMPRESS","EMS"],r:["💂","CENTURION","CENT"],b:["🧔","AUGUR","AUG"],n:["🏇","GLADIATOR","GLAD"],p:["🛡️","LEGIONARY","LEG"]};
 const NAMES={k:"King",q:"Queen",r:"Rook",b:"Bishop",n:"Knight",p:"Pawn"};
 let state=ChessLogic.startState(),history=[],names=[],selected=-1,legalCache=[],orientation="w",playerColor="w",
-    paused=false,gameOver=false,human=false,sound=false,pendingPromo=null,botTimer=null,lastMove=null;
+    paused=false,gameOver=false,resigned=false,human=false,sound=false,pendingPromo=null,botTimer=null,lastMove=null;
 let clocks={w:600,b:600};
 try{
  const saved=JSON.parse(localStorage.getItem("xgo-chess-3d")||"null");
@@ -656,7 +657,7 @@ function render(){
  const list=$("moveList");list.innerHTML="";
  for(let i=0;i<names.length;i+=2){const li=document.createElement("li");li.textContent=names[i]+(names[i+1]?"   "+names[i+1]:"");list.appendChild(li);}
  $("noMoves").style.display=names.length?"none":"block";
- $("undoBtn").disabled=!history.length||paused;
+ $("undoBtn").disabled=!history.length||paused||resigned;
  $("humanBtn").textContent=human?"♟️ Wooden pieces":"👥 Human Roman pieces";
  $("humanBtn").classList.toggle("on",human);$("humanBtn").setAttribute("aria-pressed",human);
  $("soundBtn").textContent=sound?"🔊 Sound on":"🔇 Sound off";
@@ -728,7 +729,7 @@ function showPromo(options){
 function newGame(){
  clearTimeout(botTimer);
  state=ChessLogic.startState();history=[];names=[];selected=-1;legalCache=[];lastMove=null;
- clocks={w:600,b:600};paused=false;gameOver=false;pendingPromo=null;
+ clocks={w:600,b:600};paused=false;gameOver=false;resigned=false;pendingPromo=null;
  playerColor=$("sideSel").value;orientation=playerColor;
  $("pauseveil").classList.remove("show");$("pauseBtn").textContent="⏸️ Pause";
  $("hintText").textContent="New game — you are "+(playerColor==="w"?"White":"Black")+". Tap a piece to see its legal moves.";
@@ -738,7 +739,7 @@ $("newBtn").onclick=newGame;
 $("sideSel").value=playerColor;
 $("sideSel").onchange=newGame;
 $("undoBtn").onclick=()=>{
- if(!history.length||paused)return;
+ if(!history.length||paused||resigned)return;
  clearTimeout(botTimer);
  let steps=state.turn===playerColor&&history.length>=2?2:1;
  let snap=null;
@@ -769,7 +770,7 @@ $("hintBtn").onclick=()=>{
    render();}
 };
 $("resignBtn").onclick=()=>{
- if(gameOver)return;clearTimeout(botTimer);gameOver=true;
+ if(gameOver)return;clearTimeout(botTimer);gameOver=true;resigned=true;$("undoBtn").disabled=true;
  $("status").textContent="🏳️ You resigned — bot wins. New game when ready.";
 };
 $("copyBtn").onclick=async()=>{
@@ -814,7 +815,9 @@ setInterval(()=>{
    $("status").textContent=bare?"🤝 Draw — flag fall, no mating material":
      (winner===playerColor?"🏆 You win on time!":"⏰ Bot wins on time.");
  }
- render();
+ const topColor=orientation==="w"?"b":"w";
+ $("trayTop").innerHTML=trayHTML(topColor,(topColor===playerColor?"You":"Bot")+" captured");
+ $("trayBottom").innerHTML=trayHTML(orientation,(orientation===playerColor?"You":"Bot")+" captured");
 },1000);
 /* Big-game focus + bottom scroll wheel */
 function enterGameFocus(){
